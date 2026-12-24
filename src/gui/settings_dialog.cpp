@@ -2287,30 +2287,32 @@ static LRESULT CALLBACK SettingsWindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, 
                         apply_fonts_to_main_controls();
                         g_osd_toast.hide();
 
-                        RECT rc_outer = { 0, 0, scale_px(MAIN_BASE_CLIENT_W, main_dpi), scale_px(MAIN_BASE_CLIENT_H, main_dpi) };
-                        DWORD dwStyle = static_cast<DWORD>(GetWindowLongPtrW(g_hwnd_main, GWL_STYLE));
-                        DWORD dwExStyle = static_cast<DWORD>(GetWindowLongPtrW(g_hwnd_main, GWL_EXSTYLE));
-                        AdjustWindowRectExForDpi(&rc_outer, dwStyle, FALSE, dwExStyle, main_dpi);
-                        int win_w = rc_outer.right - rc_outer.left;
-                        int win_h = rc_outer.bottom - rc_outer.top;
+                        if (!IsZoomed(g_hwnd_main)) {
+                            RECT rc_outer = { 0, 0, scale_px(MAIN_BASE_CLIENT_W, main_dpi), scale_px(MAIN_BASE_CLIENT_H, main_dpi) };
+                            DWORD dwStyle = static_cast<DWORD>(GetWindowLongPtrW(g_hwnd_main, GWL_STYLE));
+                            DWORD dwExStyle = static_cast<DWORD>(GetWindowLongPtrW(g_hwnd_main, GWL_EXSTYLE));
+                            AdjustWindowRectExForDpi(&rc_outer, dwStyle, FALSE, dwExStyle, main_dpi);
+                            int win_w = rc_outer.right - rc_outer.left;
+                            int win_h = rc_outer.bottom - rc_outer.top;
 
-                        RECT rc_cur{};
-                        GetWindowRect(g_hwnd_main, &rc_cur);
-                        const int cur_w = rc_cur.right - rc_cur.left;
-                        const int cur_h = rc_cur.bottom - rc_cur.top;
-                        int pos_x = rc_cur.left;
-                        int pos_y = rc_cur.top;
-                        if (work_area.right > work_area.left && work_area.bottom > work_area.top) {
-                            if (win_w != cur_w || win_h != cur_h) {
-                                pos_x = work_area.left + ((work_area.right - work_area.left) - win_w) / 2;
-                                pos_y = work_area.top + ((work_area.bottom - work_area.top) - win_h) / 2;
+                            RECT rc_cur{};
+                            GetWindowRect(g_hwnd_main, &rc_cur);
+                            const int cur_w = rc_cur.right - rc_cur.left;
+                            const int cur_h = rc_cur.bottom - rc_cur.top;
+                            int pos_x = rc_cur.left;
+                            int pos_y = rc_cur.top;
+                            if (work_area.right > work_area.left && work_area.bottom > work_area.top) {
+                                if (win_w != cur_w || win_h != cur_h) {
+                                    pos_x = work_area.left + ((work_area.right - work_area.left) - win_w) / 2;
+                                    pos_y = work_area.top + ((work_area.bottom - work_area.top) - win_h) / 2;
+                                }
+                                if (pos_x + win_w > work_area.right)  pos_x = work_area.right - win_w;
+                                if (pos_y + win_h > work_area.bottom) pos_y = work_area.bottom - win_h;
+                                if (pos_x < work_area.left) pos_x = work_area.left;
+                                if (pos_y < work_area.top)  pos_y = work_area.top;
                             }
-                            if (pos_x + win_w > work_area.right)  pos_x = work_area.right - win_w;
-                            if (pos_y + win_h > work_area.bottom) pos_y = work_area.bottom - win_h;
-                            if (pos_x < work_area.left) pos_x = work_area.left;
-                            if (pos_y < work_area.top)  pos_y = work_area.top;
+                            SetWindowPos(g_hwnd_main, NULL, pos_x, pos_y, win_w, win_h, SWP_NOZORDER | SWP_NOACTIVATE);
                         }
-                        SetWindowPos(g_hwnd_main, NULL, pos_x, pos_y, win_w, win_h, SWP_NOZORDER | SWP_NOACTIVATE);
 
                         update_metrics_text();
                         relayout_main_window();
