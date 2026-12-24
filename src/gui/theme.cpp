@@ -106,9 +106,10 @@ void create_theme_fonts(UINT dpi) {
     }
     g_current_dpi = dpi;
     g_font_ui_scale = g_ui_scale;
-    int scale_ui    = scale_px(14, dpi);
-    int scale_ui_sm = scale_px(12, dpi);
-    int scale_mono  = scale_px(13, dpi);
+    // Negative height specifies character em-height (excluding internal leading) for crisp high-DPI readability.
+    int scale_ui    = -scale_px(13, dpi);
+    int scale_ui_sm = -scale_px(11, dpi);
+    int scale_mono  = -scale_px(12, dpi);
 
     HFONT old_ui = g_font_ui;
     HFONT old_ui_bold = g_font_ui_bold;

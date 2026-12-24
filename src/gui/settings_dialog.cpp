@@ -83,8 +83,9 @@ struct SettingsDialogFonts {
 
 static SettingsDialogFonts create_settings_dialog_fonts(UINT dpi) noexcept {
     if (dpi == 0) dpi = 96;
-    const int scale_ui    = scale_px(14, dpi);
-    const int scale_ui_sm = scale_px(12, dpi);
+    // Negative height specifies character em-height (excluding internal leading) for crisp high-DPI readability.
+    const int scale_ui    = -scale_px(13, dpi);
+    const int scale_ui_sm = -scale_px(11, dpi);
     SettingsDialogFonts f;
     f.ui         = CreateFontW(scale_ui, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI");
     f.ui_bold    = CreateFontW(scale_ui, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI");
