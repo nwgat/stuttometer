@@ -1002,7 +1002,9 @@ static void auto_fit_listview_columns(HWND hList, int list_width) {
     const int col_conf_w   = scale_dpi(90);
 
     int total_fixed = col_id_w + col_time_w + col_proc_w + col_trig_w + col_dur_w + col_conf_w;
-    int scrollbar_w = GetSystemMetrics(SM_CXVSCROLL);
+    UINT dpi = GetDpiForWindow(hList);
+    if (dpi == 0) dpi = g_current_dpi ? g_current_dpi : 96;
+    int scrollbar_w = GetSystemMetricsForDpi(SM_CXVSCROLL, dpi);
     int col_diag_w = std::max(scale_dpi(200), list_width - total_fixed - scrollbar_w - scale_dpi(4));
 
     ListView_SetColumnWidth(hList, 0, col_id_w);
@@ -1323,7 +1325,7 @@ LRESULT CALLBACK MainWindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lPar
             // Inspector Multi-line Viewer (Clean High-Contrast Monospace Dark Pane)
             g_h_edit_inspector = CreateWindowExW(0, L"EDIT", L"", WS_CHILD | WS_VISIBLE | ES_MULTILINE | ES_READONLY | ES_AUTOVSCROLL | WS_VSCROLL, 0, 0, 0, 0, hwnd, (HMENU)(INT_PTR)IDC_EDIT_INSPECTOR, NULL, NULL);
             SendMessageW(g_h_edit_inspector, WM_SETFONT, (WPARAM)g_font_mono, TRUE);
-            SendMessageW(g_h_edit_inspector, EM_SETMARGINS, EC_LEFTMARGIN | EC_RIGHTMARGIN, MAKELPARAM(10, 10));
+            SendMessageW(g_h_edit_inspector, EM_SETMARGINS, EC_LEFTMARGIN | EC_RIGHTMARGIN, MAKELPARAM(scale_dpi(10), scale_dpi(10)));
             apply_control_dark_theme(g_h_edit_inspector);
             SetWindowSubclass(g_h_edit_inspector, ReportInspectorSubclassProc, IDC_EDIT_INSPECTOR, 0);
 
@@ -2227,6 +2229,8 @@ void relayout_main_window() {
 // Win32 Application Entry Point
 int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, PWSTR /*pCmdLine*/, int nCmdShow) {
     _wsetlocale(LC_ALL, L"C");  // Pin C locale before any wfmt/vswprintf_s call
+    // Defense-in-depth alongside PerMonitorV2 manifest declaration.
+    SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     HRESULT hr_com = CoInitializeEx(NULL, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
     if (!stuttometer::gui::CardRenderer::initialize()) {
         OutputDebugStringA("[Stuttometer] Warning: CardRenderer::initialize() failed. Visual cards disabled.\n");
@@ -2239,6 +2243,16 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, PWSTR /*pC
 
     stuttometer::gui::init_process_dark_mode();
 
+    UINT init_dpi = GetDpiForSystem();
+    if (init_dpi == 0) {
+        init_dpi = 96;
+        HDC screen = GetDC(NULL);
+        if (screen) {
+            init_dpi = GetDeviceCaps(screen, LOGPIXELSY);
+            ReleaseDC(NULL, screen);
+        }
+    }
+
     WNDCLASSEXW wc{};
     wc.cbSize = sizeof(WNDCLASSEXW);
     wc.style = CS_HREDRAW | CS_VREDRAW;
@@ -2248,8 +2262,10 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, PWSTR /*pC
     wc.hbrBackground = NULL; // Handled in WM_PAINT to eliminate flicker
     wc.lpszClassName = L"StuttometerMainWindowClass";
 
-    HICON hIconBig = (HICON)LoadImageW(hInstance, MAKEINTRESOURCEW(IDI_APP_ICON), IMAGE_ICON, GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CYICON), LR_DEFAULTCOLOR);
-    HICON hIconSmall = (HICON)LoadImageW(hInstance, MAKEINTRESOURCEW(IDI_APP_ICON), IMAGE_ICON, GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON), LR_DEFAULTCOLOR);
+    HICON hIconBig = (HICON)LoadImageW(hInstance, MAKEINTRESOURCEW(IDI_APP_ICON), IMAGE_ICON,
+        GetSystemMetricsForDpi(SM_CXICON, init_dpi), GetSystemMetricsForDpi(SM_CYICON, init_dpi), LR_DEFAULTCOLOR);
+    HICON hIconSmall = (HICON)LoadImageW(hInstance, MAKEINTRESOURCEW(IDI_APP_ICON), IMAGE_ICON,
+        GetSystemMetricsForDpi(SM_CXSMICON, init_dpi), GetSystemMetricsForDpi(SM_CYSMICON, init_dpi), LR_DEFAULTCOLOR);
     if (!hIconBig) hIconBig = LoadIconW(hInstance, MAKEINTRESOURCEW(IDI_APP_ICON));
     if (!hIconSmall) hIconSmall = hIconBig;
 
@@ -2266,16 +2282,6 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, PWSTR /*pC
 
     // Load user settings before initial window sizing so persisted ui_scale applies on first paint
     stuttometer::gui::load_user_settings();
-
-    UINT init_dpi = GetDpiForSystem();
-    if (init_dpi == 0) {
-        init_dpi = 96;
-        HDC screen = GetDC(NULL);
-        if (screen) {
-            init_dpi = GetDeviceCaps(screen, LOGPIXELSY);
-            ReleaseDC(NULL, screen);
-        }
-    }
 
     // Query work area before sizing so ui_scale can be clamped to fit the screen
     RECT work_area{};
