@@ -65,3 +65,13 @@ jobs:
 
       - name: Run CTest (Release)
         run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Upload Release executables
+        uses: actions/upload-artifact@v4
+        with:
+          name: stuttometer-windows-x64
+          path: |
+            build/Release/stuttometer.exe
+            build/Release/stuttometer_gui.exe
+          if-no-files-found: error
+          retention-days: 14
