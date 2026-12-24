@@ -127,7 +127,7 @@ inline constexpr COLORREF COLOR_SEV_DANGER               = RGB(239, 68, 68);   /
 // Main Window Base Dimensions & Style (shared by startup, WM_GETMINMAXINFO, and UI scale clamping)
 inline constexpr int   MAIN_BASE_CLIENT_W = 1020;
 inline constexpr int   MAIN_BASE_CLIENT_H = 660;
-inline constexpr DWORD MAIN_WINDOW_STYLE  = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPCHILDREN | WS_CLIPSIBLINGS;
+inline constexpr DWORD MAIN_WINDOW_STYLE  = WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN | WS_CLIPSIBLINGS;
 
 // DPI Tracking & Scaling
 extern UINT   g_current_dpi;

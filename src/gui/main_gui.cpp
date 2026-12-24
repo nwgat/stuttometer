@@ -1117,10 +1117,7 @@ static void layout_controls(HWND hwnd, int width, int height) {
 // Window Procedure
 LRESULT CALLBACK MainWindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
     switch (uMsg) {
-        // INTENTIONAL DESIGN DECISION: Fixed Window Dimensions
-        // The GUI uses a carefully crafted, high-density dashboard layout. Window resizing is 
-        // deliberately locked to the exact DPI- and UI-scale-adjusted base size (1020x660 @ 96 DPI, 1.0x)
-        // using ptMinTrackSize and ptMaxTrackSize to prevent layout distortion and maintain pixel-perfect aesthetics.
+        // Enforce DPI- and UI-scale-adjusted minimum window dimensions while allowing resize/maximize.
         case WM_GETMINMAXINFO: {
             LPMINMAXINFO mmi = (LPMINMAXINFO)lParam;
             UINT dpi = GetDpiForWindow(hwnd);
@@ -1131,12 +1128,8 @@ LRESULT CALLBACK MainWindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lPar
             DWORD dwStyle = (DWORD)GetWindowLongPtrW(hwnd, GWL_STYLE);
             DWORD dwExStyle = (DWORD)GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
             AdjustWindowRectExForDpi(&rc, dwStyle, FALSE, dwExStyle, dpi);
-            int win_w = rc.right - rc.left;
-            int win_h = rc.bottom - rc.top;
-            mmi->ptMinTrackSize.x = win_w;
-            mmi->ptMinTrackSize.y = win_h;
-            mmi->ptMaxTrackSize.x = win_w;
-            mmi->ptMaxTrackSize.y = win_h;
+            mmi->ptMinTrackSize.x = rc.right - rc.left;
+            mmi->ptMinTrackSize.y = rc.bottom - rc.top;
             return 0;
         }
 
@@ -1349,6 +1342,9 @@ LRESULT CALLBACK MainWindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lPar
         }
 
         case WM_SIZE: {
+            if (wParam == SIZE_MINIMIZED) {
+                return 0;
+            }
             int width = LOWORD(lParam);
             int height = HIWORD(lParam);
             layout_controls(hwnd, width, height);
@@ -1940,23 +1936,25 @@ LRESULT CALLBACK MainWindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lPar
             update_fonts_for_dpi(new_dpi);
             g_osd_toast.hide();
 
-            RECT rc_outer = { 0, 0, scale_px(MAIN_BASE_CLIENT_W, new_dpi), scale_px(MAIN_BASE_CLIENT_H, new_dpi) };
-            DWORD dwStyle = static_cast<DWORD>(GetWindowLongPtrW(hwnd, GWL_STYLE));
-            DWORD dwExStyle = static_cast<DWORD>(GetWindowLongPtrW(hwnd, GWL_EXSTYLE));
-            AdjustWindowRectExForDpi(&rc_outer, dwStyle, FALSE, dwExStyle, new_dpi);
-            int win_w = rc_outer.right - rc_outer.left;
-            int win_h = rc_outer.bottom - rc_outer.top;
+            if (!IsZoomed(hwnd)) {
+                RECT rc_outer = { 0, 0, scale_px(MAIN_BASE_CLIENT_W, new_dpi), scale_px(MAIN_BASE_CLIENT_H, new_dpi) };
+                DWORD dwStyle = static_cast<DWORD>(GetWindowLongPtrW(hwnd, GWL_STYLE));
+                DWORD dwExStyle = static_cast<DWORD>(GetWindowLongPtrW(hwnd, GWL_EXSTYLE));
+                AdjustWindowRectExForDpi(&rc_outer, dwStyle, FALSE, dwExStyle, new_dpi);
+                int win_w = rc_outer.right - rc_outer.left;
+                int win_h = rc_outer.bottom - rc_outer.top;
 
-            int pos_x = prcNewWindow->left;
-            int pos_y = prcNewWindow->top;
-            if (work_area.right > work_area.left && work_area.bottom > work_area.top) {
-                if (pos_x + win_w > work_area.right)  pos_x = work_area.right - win_w;
-                if (pos_y + win_h > work_area.bottom) pos_y = work_area.bottom - win_h;
-                if (pos_x < work_area.left) pos_x = work_area.left;
-                if (pos_y < work_area.top)  pos_y = work_area.top;
+                int pos_x = prcNewWindow->left;
+                int pos_y = prcNewWindow->top;
+                if (work_area.right > work_area.left && work_area.bottom > work_area.top) {
+                    if (pos_x + win_w > work_area.right)  pos_x = work_area.right - win_w;
+                    if (pos_y + win_h > work_area.bottom) pos_y = work_area.bottom - win_h;
+                    if (pos_x < work_area.left) pos_x = work_area.left;
+                    if (pos_y < work_area.top)  pos_y = work_area.top;
+                }
+
+                SetWindowPos(hwnd, NULL, pos_x, pos_y, win_w, win_h, SWP_NOZORDER | SWP_NOACTIVATE);
             }
-
-            SetWindowPos(hwnd, NULL, pos_x, pos_y, win_w, win_h, SWP_NOZORDER | SWP_NOACTIVATE);
             RECT client_rc;
             GetClientRect(hwnd, &client_rc);
             layout_controls(hwnd, client_rc.right - client_rc.left, client_rc.bottom - client_rc.top);
@@ -2296,8 +2294,6 @@ int WINAPI wWinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/, PWSTR /*pC
     int base_h = stuttometer::gui::scale_px(stuttometer::gui::MAIN_BASE_CLIENT_H, init_dpi);
 
     RECT rc = { 0, 0, base_w, base_h };
-    // INTENTIONAL DESIGN DECISION:
-    // Fixed window style (no WS_THICKFRAME / WS_MAXIMIZEBOX) guarantees a locked, clean dashboard window.
     DWORD dwStyle = stuttometer::gui::MAIN_WINDOW_STYLE;
     AdjustWindowRectExForDpi(&rc, dwStyle, FALSE, 0, init_dpi);
 
