@@ -853,6 +853,10 @@ static void update_session_ui_state(GuiSessionState state) {
     GuiSessionState prev_state = g_current_session_state;
     g_current_session_state = state;
 
+    // Enable Windows 11 Efficiency Mode (EcoQoS) while idle to save power;
+    // disable during active capture so ETW consumer threads do not drop events.
+    set_process_efficiency_mode(state == GuiSessionState::IDLE);
+
     // Play non-blocking synthesized audible confirmation cue if sound cues are enabled
     if (g_sound_cues_enabled) {
         if ((state == GuiSessionState::RUNNING || state == GuiSessionState::DEGRADED_USER_ONLY || state == GuiSessionState::DEGRADED_KERNEL_ONLY) &&
@@ -1160,6 +1164,9 @@ LRESULT CALLBACK MainWindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lPar
             UINT init_dpi = GetDpiForWindow(hwnd);
             if (init_dpi == 0) init_dpi = 96;
             update_fonts_for_dpi(init_dpi);
+
+            // Start in Windows 11 Efficiency Mode (EcoQoS) while idle to save power.
+            set_process_efficiency_mode(true);
 
             g_controller = std::make_unique<GuiController>(hwnd);
 
