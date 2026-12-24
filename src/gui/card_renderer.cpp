@@ -403,8 +403,8 @@ static void draw_card(
         Pen pen_hdr(color_header_border, 1.0f);
         g.DrawLine(&pen_hdr, 0.0f, hdr_h, static_cast<float>(width), hdr_h);
 
-        // Right-aligned UTC timestamp
-        std::wstring time_w = utf8_to_wide(report.timestamp_utc.empty() ? "N/A" : report.timestamp_utc);
+        // Right-aligned local machine date/time timestamp
+        std::wstring time_w = report.timestamp_utc.empty() ? L"N/A" : format_utc_to_local_datetime(report.timestamp_utc);
         RectF time_meas;
         g.MeasureString(time_w.c_str(), -1, &font_mono, PointF(0.0f, 0.0f), &fmt_typo, &time_meas);
         const float time_w_px = std::min(320.0f * s, std::max(140.0f * s, time_meas.Width + 12.0f * s));

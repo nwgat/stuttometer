@@ -243,7 +243,7 @@ static void update_inspector(int selected_index) {
     std::wostringstream oss;
     oss << L"\r\n";
     oss << L"  ==============================================================================\r\n";
-    oss << L"   [DIAGNOSTIC REPORT INSPECTOR] Event #" << item.id << L" | " << utf8_to_wstring(r.timestamp_utc) << L"\r\n";
+    oss << L"   [DIAGNOSTIC REPORT INSPECTOR] Event #" << item.id << L" | " << format_utc_to_local_datetime(r.timestamp_utc) << L"\r\n";
     oss << L"  ==============================================================================\r\n\r\n";
 
     if (effective_redact) {
@@ -392,13 +392,7 @@ static void insert_record_into_listview(const StutterRecord& rec, int item_index
 
     ListView_InsertItem(g_h_list_stutters, &lvi);
 
-    std::wstring w_time = utf8_to_wstring(rec.timestamp);
-    if (auto t_pos = w_time.find(L'T'); t_pos != std::wstring::npos) {
-        w_time.erase(0, t_pos + 1);
-    }
-    if (!w_time.empty() && w_time.back() == L'Z') {
-        w_time.pop_back();
-    }
+    std::wstring w_time = format_utc_to_local_time(rec.timestamp);
     const bool effective_redact = g_settings_config.redact || (rec.report && rec.report->redacted);
     std::wstring w_proc = effective_redact ? L"[REDACTED]" : utf8_to_wstring(rec.process_name);
     std::wstring w_trig = utf8_to_wstring(rec.trigger_reason);
@@ -995,7 +989,7 @@ static void auto_fit_listview_columns(HWND hList, int list_width) {
     if (!hList || list_width <= 0) return;
 
     const int col_id_w     = scale_dpi(42);
-    const int col_time_w   = scale_dpi(105);
+    const int col_time_w   = scale_dpi(110);
     const int col_proc_w   = scale_dpi(145);
     const int col_trig_w   = scale_dpi(175);
     const int col_dur_w    = scale_dpi(105);
@@ -1303,7 +1297,7 @@ LRESULT CALLBACK MainWindowProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lPar
             };
             ColumnDef cols[] = {
                 { LVCFMT_CENTER, scale_dpi(42),  L"#" },
-                { LVCFMT_LEFT,   scale_dpi(105), L"Time (UTC)" },
+                { LVCFMT_LEFT,   scale_dpi(110), L"Time" },
                 { LVCFMT_LEFT,   scale_dpi(145), L"Target Process" },
                 { LVCFMT_LEFT,   scale_dpi(175), L"Trigger Reason" },
                 { LVCFMT_LEFT,   scale_dpi(105), L"Duration" },
