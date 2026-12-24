@@ -99,6 +99,46 @@ double apply_effective_ui_scale(double desired_scale, UINT dpi, const RECT& work
     return effective;
 }
 
+#ifndef PROCESS_POWER_THROTTLING_CURRENT_VERSION
+#define PROCESS_POWER_THROTTLING_CURRENT_VERSION 1
+#endif
+#ifndef PROCESS_POWER_THROTTLING_EXECUTION_SPEED
+#define PROCESS_POWER_THROTTLING_EXECUTION_SPEED 0x1
+#endif
+#ifndef PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION
+#define PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION 0x4
+#endif
+#ifndef THREAD_POWER_THROTTLING_CURRENT_VERSION
+#define THREAD_POWER_THROTTLING_CURRENT_VERSION 1
+#endif
+#ifndef THREAD_POWER_THROTTLING_EXECUTION_SPEED
+#define THREAD_POWER_THROTTLING_EXECUTION_SPEED 0x1
+#endif
+
+bool set_process_efficiency_mode(bool enabled) noexcept {
+    PROCESS_POWER_THROTTLING_STATE state{};
+    state.Version = PROCESS_POWER_THROTTLING_CURRENT_VERSION;
+    const ULONG full_mask = PROCESS_POWER_THROTTLING_EXECUTION_SPEED |
+                            PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION;
+    state.ControlMask = full_mask;
+    state.StateMask = enabled ? full_mask : 0;
+    if (SetProcessInformation(GetCurrentProcess(), ProcessPowerThrottling, &state, sizeof(state))) {
+        return true;
+    }
+    // Fallback for Windows 10 builds that do not support IGNORE_TIMER_RESOLUTION.
+    state.ControlMask = PROCESS_POWER_THROTTLING_EXECUTION_SPEED;
+    state.StateMask = enabled ? PROCESS_POWER_THROTTLING_EXECUTION_SPEED : 0;
+    return SetProcessInformation(GetCurrentProcess(), ProcessPowerThrottling, &state, sizeof(state)) != FALSE;
+}
+
+bool set_thread_efficiency_mode(bool enabled) noexcept {
+    THREAD_POWER_THROTTLING_STATE state{};
+    state.Version = THREAD_POWER_THROTTLING_CURRENT_VERSION;
+    state.ControlMask = THREAD_POWER_THROTTLING_EXECUTION_SPEED;
+    state.StateMask = enabled ? THREAD_POWER_THROTTLING_EXECUTION_SPEED : 0;
+    return SetThreadInformation(GetCurrentThread(), ThreadPowerThrottling, &state, sizeof(state)) != FALSE;
+}
+
 void create_theme_fonts(UINT dpi) {
     if (dpi == 0) dpi = 96;
     if (g_current_dpi == dpi && g_font_ui_scale == g_ui_scale && g_font_ui != nullptr) {

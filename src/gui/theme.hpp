@@ -129,6 +129,12 @@ inline constexpr int   MAIN_BASE_CLIENT_W = 1020;
 inline constexpr int   MAIN_BASE_CLIENT_H = 660;
 inline constexpr DWORD MAIN_WINDOW_STYLE  = WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN | WS_CLIPSIBLINGS;
 
+// Windows 11 Efficiency Mode (EcoQoS) helpers
+// Enables/disables ProcessPowerThrottling (EXECUTION_SPEED + IGNORE_TIMER_RESOLUTION with fallback).
+bool set_process_efficiency_mode(bool enabled) noexcept;
+// Enables/disables ThreadPowerThrottling (EXECUTION_SPEED) for background worker threads.
+bool set_thread_efficiency_mode(bool enabled) noexcept;
+
 // DPI Tracking & Scaling
 extern UINT   g_current_dpi;
 extern double g_ui_scale;

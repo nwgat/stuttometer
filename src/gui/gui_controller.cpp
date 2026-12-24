@@ -961,6 +961,7 @@ void GuiController::enumerate_graphical_processes_async() {
             return;
         }
         process_enum_thread_ = std::thread([this]() {
+            set_thread_efficiency_mode(true);
             EnumContext ctx;
             ctx.cancel_flag = &cancel_enumeration_;
             EnumWindows(EnumWindowsProc, reinterpret_cast<LPARAM>(&ctx));
